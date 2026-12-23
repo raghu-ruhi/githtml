@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit Explorer</title>
+<style>
+  body { margin:0; background:#101a3a; color:#eef2ff; font-family:'Trebuchet MS',sans-serif; text-align:center; }
+  h1 { font-size:2.4rem; margin:24px 0 4px; }
+  canvas { width:min(95vw,640px); aspect-ratio:1; cursor:pointer; }
+  button { font:inherit; padding:8px 18px; margin:6px; border:0; border-radius:6px; background:#ffcc4d; color:#101a3a; cursor:pointer; }
+  #info { min-height:1.5em; font-size:1.2rem; color:#ffcc4d; }
+  input { vertical-align:middle; }
+</style>
+</head>
+<body>
+<h1>Orbit Explorer</h1>
+<p>Watch the inner planets circle the Sun.</p>
+<canvas id="sky" width="640" height="640"></canvas>
+<div>
+  <button id="pause">Pause</button>
+  <label>Speed <input id="speed" type="range" min="0" max="10" value="1"></label>
+  <p id="info" aria-live="polite">Click a planet to learn about it.</p>
+</div>
+<script>
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+const planets = [
+  { name:'Mercury', orbit:60,  size:6,  days:88,  color:'#b9b3a9' },
+  { name:'Venus',   orbit:110, size:11, days:225, color:'#e8b765' },
+  { name:'Earth',   orbit:170, size:12, days:365, color:'#4da3ff' },
+  { name:'Mars',    orbit:235, size:9,  days:687, color:'#e0603a' }
+];
+let day = 0, paused = false, speed = 1;
+
+function circle(x, y, r, color) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 640, 640);
+  circle(320, 320, 28, '#ffcc4d');
+  for (const p of planets) {
+    ctx.beginPath(); ctx.arc(320, 320, p.orbit, 0, Math.PI * 2);
+    ctx.strokeStyle = '#33437a'; ctx.stroke();
+    const a = day / p.days * Math.PI * 2;
+    p.x = 320 + Math.cos(a) * p.orbit;
+    p.y = 320 + Math.sin(a) * p.orbit;
+    circle(p.x, p.y, p.size, p.color);
+  }
+  const c = day * 0.01;
+  circle(320 + Math.cos(c) * 290, 320 + Math.sin(c) * 130, 4, '#9ff5ff'); // comet
+  if (!paused) day += speed;
+  requestAnimationFrame(draw);
+}
+
+document.getElementById('pause').onclick = e => {
+  paused = !paused;
+  e.target.textContent = paused ? 'Play' : 'Pause';
+};
+document.getElementById('speed').oninput = e => speed = Number(e.target.value);
+canvas.onclick = e => {
+  const box = canvas.getBoundingClientRect();
+  const x = (e.clientX - box.left) * 640 / box.width;
+  const y = (e.clientY - box.top) * 640 / box.height;
+  const p = planets.find(p => Math.hypot(p.x - x, p.y - y) < p.size + 12);
+  if (p) document.getElementById('info').textContent = `${p.name} takes ${p.days} days to orbit the Sun.`;
+};
+draw();
+</script>
+</body>
+</html>
